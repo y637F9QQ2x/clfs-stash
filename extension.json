@@ -1,0 +1,40 @@
+{
+    "name": "clfs-stash",
+    "version": "1.0.0",
+    "command_name": "clfs-stash",
+    "extension_author": "Kazuma Matsumoto",
+    "original_author": "Kazuma Matsumoto",
+    "repo_url": "https://github.com/y637F9QQ2x/clfs-stash",
+    "help": "CLFS-based covert data staging via kernel-attributed container I/O.",
+    "long_help": "Write, read, or clean data stored in CLFS (Common Log File System) log containers.\nContainer disk I/O is performed by clfs.sys in SYSTEM context, decoupling file writes/reads from the operator process.\n\nModes:\n  0 = stash   Write payload into a new CLFS log. Creates <path>.blf and <path>_ctr.\n  1 = retrieve Read all records from an existing CLFS log and return the original payload.\n  2 = clean    Atomically remove the .blf metadata and all container files.\n\nArguments:\n  mode     (short)  0, 1, or 2\n  path     (string) Log name prefix (directory + basename, no extension)\n  payload  (file)   Binary data to stash (required for mode 0 only)\n\nExamples:\n  clfs-stash 0 C:\\Users\\target\\AppData\\Local\\Temp\\svclog payload.bin\n  clfs-stash 1 C:\\Users\\target\\AppData\\Local\\Temp\\svclog\n  clfs-stash 2 C:\\Users\\target\\AppData\\Local\\Temp\\svclog\n\nOutput:\n  Stash:    S <bytes_written> <record_count>\n  Retrieve: raw payload followed by R <total_bytes> <record_count>\n  Clean:    C ok / C fail",
+    "entrypoint": "go",
+    "depends_on": "coff-loader",
+    "init": "",
+    "files": [
+        {
+            "os": "windows",
+            "arch": "amd64",
+            "path": "clfs_stash.x64.o"
+        }
+    ],
+    "arguments": [
+        {
+            "name": "mode",
+            "desc": "Operation mode: 0=stash, 1=retrieve, 2=clean",
+            "type": "short",
+            "optional": false
+        },
+        {
+            "name": "path",
+            "desc": "Log name prefix (directory + basename, no .blf extension)",
+            "type": "string",
+            "optional": false
+        },
+        {
+            "name": "payload",
+            "desc": "Binary data to store (stash mode only)",
+            "type": "file",
+            "optional": true
+        }
+    ]
+}
