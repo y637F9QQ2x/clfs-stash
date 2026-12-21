@@ -109,3 +109,12 @@ Output:
 - Container write/read I/O is attributed to `clfs.sys` / SYSTEM context, not the operator process.
 - Container content is opaque CLFS binary format, not plaintext.
 - Works as standard user (non-elevated) in any directory with write access.
+
+
+## Disclaimer
+
+This tool is provided for authorized red-team engagements and security research only. Unauthorized use against systems you do not own or have explicit written permission to test is prohibited. The author assumes no responsibility for misuse or damage caused by this software.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
