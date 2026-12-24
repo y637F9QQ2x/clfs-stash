@@ -4,13 +4,19 @@ CLFS (Common Log File System) based covert data staging.
 
 ## Mechanism
 
-Data is written into a CLFS log container via the user-mode clfsw32.dll API surface. The kernel-mode clfs.sys driver performs all container disk I/O, so minifilter `IRP_MJ_WRITE` attribution points to `clfs.sys` / SYSTEM context rather than the calling process. Container content uses an opaque CLFS binary format that standard file inspection and security tools do not parse for data extraction.
+Data is written into a CLFS log container via the user-mode clfsw32.dll API surface. The kernel-mode clfs.sys driver performs all container disk I/O, so minifilter `IRP_MJ_WRITE` attribution points to `clfs.sys` / SYSTEM context rather than the calling process.
 
-**Stash path**: Creates a CLFS log file (`.blf` metadata) and an associated container data file. Payload is chunked into 512KB CLFS records via `ReserveAndAppendLog` with forced flush. The container write path enters the kernel through clfs.sys internal mechanisms, decoupling the I/O from the operator process.
+### Stash
 
-**Retrieve path**: Opens the existing CLFS log, reads the `BaseLsn` from `GetLogFileInformation`, then iterates all records via `ReadLogRecord` / `ReadNextLogRecord` to reconstruct the original payload byte-for-byte.
+Creates a CLFS log file (`.blf` metadata) and an associated container data file. Payload is chunked into 512KB CLFS records via `ReserveAndAppendLog` with forced flush.
 
-**Clean path**: `DeleteLogFile` atomically removes both the `.blf` metadata and all container files in a single call.
+### Retrieve
+
+Opens the existing CLFS log, reads the `BaseLsn` from `GetLogFileInformation`, then iterates all records via `ReadLogRecord` / `ReadNextLogRecord` to reconstruct the original payload byte-for-byte.
+
+### Clean
+
+`DeleteLogFile` atomically removes both the `.blf` metadata and all container files in a single call.
 
 ## Telemetry
 
@@ -46,9 +52,9 @@ None. No process creation, no thread creation, no handle to other processes.
 ### Detection surface
 
 - `.blf` and container file creation (`IRP_MJ_CREATE`) is visible from the calling process context. Use paths that blend into the target environment (e.g., `%TEMP%` for standard user, `%LOCALAPPDATA%` for per-user data).
-- Container write I/O is attributed to clfs.sys kernel driver. EDR correlation between the user-mode `CreateLogFile` and the kernel-mode container writes requires CLFS-aware instrumentation, which is uncommon outside CLFS vulnerability research.
+- Container write I/O is attributed to clfs.sys kernel driver. EDR correlation between the user-mode `CreateLogFile` and the kernel-mode container writes requires CLFS-aware instrumentation.
 - Container content is opaque binary. CLFS HMAC hardening (CVE-2023-28252 era) targets kernel pool corruption vectors in base log parsing, not legitimate user-mode API usage.
-- No Sigma rules map to CLFS log creation as a data staging technique.
+- No rule in the SigmaHQ collection (searched 2026-12) maps CLFS log creation as a data staging technique.
 - `clfsw32.dll` load event is visible via module-load notifications. CLFS is a standard Windows component used by SQL Server, DFSR, and other services, so the load blends in.
 
 ## Build
@@ -105,9 +111,6 @@ Output:
 - `objcopy --strip-unneeded` applied to all build outputs.
 - API table zeroed after use to prevent memory residue scanning.
 - clfsw32.dll unloaded via `FreeLibrary` after operation completes.
-- File creation (`IRP_MJ_CREATE`) is unavoidable. Use paths that blend into the target environment.
-- Container write/read I/O is attributed to `clfs.sys` / SYSTEM context, not the operator process.
-- Container content is opaque CLFS binary format, not plaintext.
 - Works as standard user (non-elevated) in any directory with write access.
 
 
